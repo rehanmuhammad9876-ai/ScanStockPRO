@@ -2030,7 +2030,7 @@ document.getElementById('inputCariFoto').addEventListener('change', async (e) =>
   description: String(p.description || ''),
   image_url: fotoUtama(p) || ''
 }))
-
+    });     
     const matches = Array.isArray(hasilVerifikasi.result?.matches)
       ? hasilVerifikasi.result.matches
       : [];
