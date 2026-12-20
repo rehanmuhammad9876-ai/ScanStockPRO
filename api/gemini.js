@@ -1,8 +1,11 @@
-const DEFAULT_MODELS = [
+const DEFAULT_MODELS = [...new Set([
   process.env.GEMINI_MODEL,
-  'gemini-2.0-flash',
-  'gemini-1.5-flash'
-].filter(Boolean);
+  'gemini-3.6-flash',
+  'gemini-3.1-flash-lite'
+].filter(Boolean))];
+
+const MAX_IMAGE_CHARS = 4_000_000; // ~3 MB file asli, di bawah batas body Vercel 4,5 MB
+const MAX_CANDIDATES = 50;
 
 function parseJsonSafe(rawText) {
   if (!rawText || typeof rawText !== 'string') return null;
@@ -26,13 +29,16 @@ function parseJsonSafe(rawText) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({
-      error: 'Metode tidak didukung.'
-    });
+    return res.status(405).json({ error: 'Metode tidak didukung.' });
+  }
+
+  // Opsional: kalau AI_ACCESS_TOKEN diisi di Vercel, request wajib bawa header x-ai-token
+  const accessToken = process.env.AI_ACCESS_TOKEN;
+  if (accessToken && req.headers['x-ai-token'] !== accessToken) {
+    return res.status(401).json({ error: 'Akses ditolak.' });
   }
 
   const key = process.env.GEMINI_API_KEY;
-
   if (!key) {
     return res.status(503).json({
       error: 'GEMINI_API_KEY belum dikonfigurasi di Vercel Settings.'
@@ -40,26 +46,30 @@ export default async function handler(req, res) {
   }
 
   try {
-    const {
-      action, image, mimeType, name, query, candidates
-    } = req.body || {};
+    const { action, image, mimeType, name, query, candidates } = req.body || {};
+
+    const safeName = typeof name === 'string' ? name.slice(0, 200) : '';
+    const safeQuery = typeof query === 'string' ? query.slice(0, 500) : '';
+    const safeCandidates = Array.isArray(candidates)
+      ? candidates.slice(0, MAX_CANDIDATES)
+      : [];
 
     const prompts = {
       identify: `Sebutkan HANYA 1 jenis barang utama pada foto dan maksimal 5 kata kunci penting (tanpa warna, motif, bentuk, atau kalimat panjang).
 Keluarkan JSON valid: {"name":"jenis barang singkat","category":"kategori singkat","keywords":["kata1","kata2"]}.`,
 
       describe: `Buat deskripsi sangat singkat dan kategori untuk barang gudang.
-Nama produk: ${name || ''}.
+Nama produk: ${safeName}.
 JSON valid: {"description":"","category":"","synonyms":[]}.`,
 
       search: `Ubah kalimat pengguna menjadi maksimal 5 kata kunci pencarian barang gudang.
-Kalimat: ${query || ''}.
+Kalimat: ${safeQuery}.
 JSON valid: {"keywords":[],"category":null}.`,
 
       verify: `Kamu adalah pencari barang gudang. Tugasmu HANYA mencocokkan FOTO dengan DAFTAR PRODUK.
 
 DAFTAR PRODUK (candidates):
-${JSON.stringify(candidates || [])}
+${JSON.stringify(safeCandidates)}
 ATURAN WAJIB:
 1. Fokus pada kesamaan JENIS BARANG sekaligus kecocokan istilah/ciri utama (misalnya jika foto adalah vacuum flask/termos, utamakan kandidat yang mengandung kata flask/vacuum/termos dibanding sekadar botol biasa/plastik/aluminium).
 2. SINONIM dianggap SAMA:
@@ -71,7 +81,6 @@ ATURAN WAJIB:
 4. Jika jenis barang SAMA, beri similarity 75-85 untuk yang umum sejenis, dan 88-99 untuk yang paling spesifik/sesuai. Urutkan matches dari similarity tertinggi ke terendah (maksimal 5 item).
 5. Balas HANYA JSON valid, tanpa markdown dan tanpa penjelasan lain.
 
-
 Format balasan:
 {"jenis_barang":"botol minum","matches":[{"sku":"...","similarity":95}]}
 Jika tidak ada yang jenisnya sama, balas:
@@ -79,38 +88,43 @@ Jika tidak ada yang jenisnya sama, balas:
     };
 
     if (!prompts[action]) {
-      return res.status(400).json({
-        error: 'Jenis permintaan AI tidak dikenal.'
-      });
+      return res.status(400).json({ error: 'Jenis permintaan AI tidak dikenal.' });
+    }
+
+    if ((action === 'identify' || action === 'verify') && !image) {
+      return res.status(400).json({ error: 'Foto wajib dikirim.' });
+    }
+    if (action === 'verify' && safeCandidates.length === 0) {
+      return res.status(400).json({ error: 'Daftar produk kosong.' });
     }
 
     const parts = [{ text: prompts[action] }];
 
     if (image) {
-      if (!/^image\/(jpeg|png|webp)$/.test(mimeType || '')) {
-        return res.status(400).json({
-          error: 'Format foto harus JPG, PNG, atau WebP.'
-        });
+      if (typeof image !== 'string') {
+        return res.status(400).json({ error: 'Format foto tidak valid.' });
       }
-
-      if (image.length > 7_000_000) {
+      if (!/^image\/(jpeg|png|webp)$/.test(mimeType || '')) {
+        return res.status(400).json({ error: 'Format foto harus JPG, PNG, atau WebP.' });
+      }
+      if (image.length > MAX_IMAGE_CHARS) {
         return res.status(413).json({
-          error: 'Ukuran foto terlalu besar.'
+          error: 'Ukuran foto terlalu besar. Kompres dulu sebelum dikirim.'
         });
       }
 
       parts.push({
         inlineData: {
           mimeType,
-          data: image.replace(/^data:image\/\w+;base64,/, '')
+          data: image.replace(/^data:image\/[a-z]+;base64,/i, '')
         }
       });
     }
 
     let result = null;
     let lastError = null;
+    let sawRateLimit = false;
 
-    // Coba model prioritas (gemini-2.0-flash lalu fallback gemini-1.5-flash)
     for (const modelName of DEFAULT_MODELS) {
       try {
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
@@ -126,7 +140,8 @@ Jika tidak ada yang jenisnya sama, balas:
               responseMimeType: 'application/json',
               temperature: 0.1
             }
-          })
+          }),
+          signal: AbortSignal.timeout(20000)
         });
 
         if (response.ok) {
@@ -137,42 +152,54 @@ Jika tidak ada yang jenisnya sama, balas:
         const errText = await response.text().catch(() => '');
         console.warn(`Gemini model ${modelName} gagal (${response.status}):`, errText);
 
-        if (response.status === 400 && errText.includes('API_KEY_INVALID')) {
+        if (errText.includes('API_KEY_INVALID')) {
           return res.status(400).json({
             error: 'GEMINI_API_KEY tidak valid. Periksa kembali di Google AI Studio.'
           });
         }
         if (response.status === 429) {
-          return res.status(429).json({
-            error: 'Batas kuota Gemini tercapai. Silakan coba sebentar lagi.'
-          });
+          // Kuota per model, jadi coba model berikutnya dulu
+          sawRateLimit = true;
+          lastError = new Error(`HTTP 429: ${errText}`);
+          continue;
         }
 
         lastError = new Error(`HTTP ${response.status}: ${errText}`);
       } catch (err) {
+        // Termasuk timeout dari AbortSignal
+        console.warn(`Gemini model ${modelName} error:`, err.message);
         lastError = err;
       }
     }
 
     if (!result) {
+      if (sawRateLimit) {
+        return res.status(429).json({
+          error: 'Batas kuota Gemini tercapai. Silakan coba sebentar lagi.'
+        });
+      }
       throw lastError || new Error('Semua model Gemini tidak merespons.');
     }
 
-    const output = result.candidates?.[0]?.content?.parts
-      ?.map(p => p.text || '').join('');
+    const candidate = result.candidates?.[0];
+    const output = candidate?.content?.parts?.map(p => p.text || '').join('');
 
-    if (!output) throw new Error('EMPTY_RESPONSE');
+    if (!output) {
+      const reason = candidate?.finishReason || result.promptFeedback?.blockReason;
+      throw new Error(reason ? `EMPTY_RESPONSE:${reason}` : 'EMPTY_RESPONSE');
+    }
 
     const parsed = parseJsonSafe(output);
-    return res.status(200).json({
-      result: parsed
-    });
+    if (!parsed) {
+      throw new Error('AI mengembalikan format tidak valid.');
+    }
+
+    return res.status(200).json({ result: parsed });
 
   } catch (error) {
     console.error('AI error:', error.message);
-
     return res.status(502).json({
-      error: error.message || 'AI belum dapat memproses permintaan. Silakan coba lagi.'
+      error: 'AI belum dapat memproses permintaan. Silakan coba lagi.'
     });
   }
 }
