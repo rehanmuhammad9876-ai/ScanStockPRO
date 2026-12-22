@@ -629,31 +629,56 @@ if (req.method === 'POST' && action === 'candidates') {
     .map(t => `name.ilike.%${t}%`)
     .join(',');
 
-  const { data, error } = await db
+    const kolom = 'id, sku, barcode, name, category, price, stock, location, image_url, description, synonyms';
+
+  // Barang berfoto diambil duluan, jangan sampai ketendang batas limit
+  const { data: berfoto, error: errFoto } = await db
     .from('products')
-    .select('id, sku, barcode, name, category, price, stock, location, image_url, description, synonyms')
+    .select(kolom)
+    .or(orFilter)
+    .not('image_url', 'is', null)
+    .neq('image_url', '')
+    .limit(300);
+
+  if (errFoto) throw errFoto;
+
+  const { data: sisanya, error } = await db
+    .from('products')
+    .select(kolom)
     .or(orFilter)
     .limit(300);
 
   if (error) throw error;
+
+  const gabungan = [];
+  const skuTerlihat = new Set();
+  for (const p of [...(berfoto || []), ...(sisanya || [])]) {
+    if (skuTerlihat.has(p.sku)) continue;
+    skuTerlihat.add(p.sku);
+    gabungan.push(p);
+  }
 
   const score = (p) => {
     const name = (p.name || '').toLowerCase();
     const words = name.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
     let s = 0;
     for (const t of tokens) {
-      if (words.includes(t)) s += 3;        // kata utuh cocok
-      else if (name.includes(t)) s += 1;    // nempel di kata lain
+      if (words.includes(t)) s += 3;
+      else if (name.includes(t)) s += 1;
     }
     if (brand && name.includes(brand.toLowerCase())) s += 5;
-    if (p.image_url) s += 1;                // punya foto, bonus kecil
+    if (p.image_url) s += 3;
     return s;
   };
 
-  let ranked = (data || [])
+  let ranked = gabungan
     .map(p => ({ ...p, _score: score(p) }))
     .filter(p => p._score > 0)
-    .sort((a, b) => b._score - a._score);
+    .sort((a, b) =>
+      b._score - a._score ||
+      (b.image_url ? 1 : 0) - (a.image_url ? 1 : 0) ||
+      (b.stock || 0) - (a.stock || 0)
+    );
 
   // Perluas dari lokasi yang paling ngumpul
   const locCount = {};
