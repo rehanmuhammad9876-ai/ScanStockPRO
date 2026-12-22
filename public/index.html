@@ -1889,40 +1889,6 @@ async function cariKandidatDariDatabase(kataKunciList = [], brand = null) {
   return data.candidates || data.products || data.items || [];
 }
 
-  // Coba ambil kandidat langsung dari API produk jika tersedia
-  for (const kata of kuncis) {
-    try {
-      const url = `/api/products?q=${encodeURIComponent(kata)}&limit=30`;
-      const resp = await fetch(url);
-      if (!resp.ok) continue;
-      const data = await resp.json();
-      const items = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.products)
-          ? data.products
-          : Array.isArray(data?.items)
-            ? data.items
-            : [];
-      gabungan.push(...items);
-    } catch (_) {
-      // Abaikan error per kata kunci agar tetap lanjut ke fallback lokal
-    }
-  }
-
-  // Hilangkan duplikat berdasarkan sku, id, atau nama
-  const unik = [];
-  const dilihat = new Set();
-  for (const item of gabungan) {
-    if (!item || typeof item !== 'object') continue;
-    const kunciUnik = String(item.sku ?? item.id ?? item.nama ?? '').trim().toLowerCase();
-    if (!kunciUnik || dilihat.has(kunciUnik)) continue;
-    dilihat.add(kunciUnik);
-    unik.push(item);
-  }
-
-  return unik;
-}
-
 document.getElementById('inputCariFoto').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
