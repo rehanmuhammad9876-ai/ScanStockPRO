@@ -1868,12 +1868,26 @@ async function panggilGeminiAman(payload, timeoutMs = 25000) {
     clearTimeout(timer);
   }
 }
-async function cariKandidatDariDatabase(kataKunciList = [], fallbackProduk = []) {
-  const gabungan = Array.isArray(fallbackProduk) ? [...fallbackProduk] : [];
-  const kuncis = (Array.isArray(kataKunciList) ? kataKunciList : [kataKunciList])
-    .map(k => String(k || '').trim())
+async function cariKandidatDariDatabase(kataKunciList = [], brand = null) {
+  const keywords = (Array.isArray(kataKunciList) ? kataKunciList : [kataKunciList])
+    .map(k => String(k || '').trim().toLowerCase())
     .filter(k => k.length >= 2)
-    .slice(0, 3);
+    .slice(0, 6);
+
+  if (!keywords.length) return [];
+
+  const resp = await fetch('/api/products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'candidates', keywords, brand: brand || null })
+  });
+
+  if (!resp.ok) throw new Error('Gagal mencari kandidat di database.');
+
+  const data = await resp.json();
+  if (Array.isArray(data)) return data;
+  return data.candidates || data.products || data.items || [];
+}
 
   // Coba ambil kandidat langsung dari API produk jika tersedia
   for (const kata of kuncis) {
@@ -1980,9 +1994,11 @@ document.getElementById('inputCariFoto').addEventListener('change', async (e) =>
         .filter(k => k.length >= 2)
     )].sort((a, b) => b.length - a.length);
 
-    const daftarKandidatSumber = await cariKandidatDariDatabase(
-  ambilKataKunciInti(kataKunci),
-  daftarProduk
+        const daftarKandidatSumber = await cariKandidatDariDatabase(
+  Array.isArray(info.keywords) && info.keywords.length
+    ? info.keywords
+    : ambilKataKunciInti(kataKunci),
+  info.brand || null
 );
 
 
