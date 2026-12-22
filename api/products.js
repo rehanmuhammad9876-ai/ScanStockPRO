@@ -658,12 +658,17 @@ if (req.method === 'POST' && action === 'candidates') {
     gabungan.push(p);
   }
 
+    const stem = (w) => w
+    .replace(/ies$/, 'y')
+    .replace(/(ses|xes|zes|ches|shes)$/, (m) => m.slice(0, -2))
+    .replace(/s$/, '');
+
   const score = (p) => {
     const name = (p.name || '').toLowerCase();
-    const words = name.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
+    const words = name.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).map(stem);
     let s = 0;
     for (const t of tokens) {
-      if (words.includes(t)) s += 3;
+      if (words.includes(stem(t))) s += 3;
       else if (name.includes(t)) s += 1;
     }
     if (brand && name.includes(brand.toLowerCase())) s += 5;
