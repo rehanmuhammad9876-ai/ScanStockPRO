@@ -605,6 +605,83 @@ if (req.method === 'DELETE') {
     success: true
   });
 }
+    // PENCARIAN KANDIDAT BUAT SCAN FOTO
+if (req.method === 'POST' && action === 'candidates') {
+  const rawKeywords = Array.isArray(body.keywords) ? body.keywords : [];
+  const brand = typeof body.brand === 'string' ? body.brand.trim() : '';
+
+  // Pecah keyword jadi kata-kata bersih
+  const tokens = [...new Set(
+    [...rawKeywords, brand]
+      .join(' ')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(t => t.length >= 3)
+  )].slice(0, 8);
+
+  if (!tokens.length) {
+    return json(res, 200, { products: [] });
+  }
+
+  // Cari per kata, bukan frasa persis
+  const orFilter = tokens
+    .map(t => `name.ilike.%${t}%`)
+    .join(',');
+
+  const { data, error } = await db
+    .from('products')
+    .select('id, sku, barcode, name, category, price, stock, location, image_url, description, synonyms')
+    .or(orFilter)
+    .limit(300);
+
+  if (error) throw error;
+
+  const score = (p) => {
+    const name = (p.name || '').toLowerCase();
+    const words = name.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
+    let s = 0;
+    for (const t of tokens) {
+      if (words.includes(t)) s += 3;        // kata utuh cocok
+      else if (name.includes(t)) s += 1;    // nempel di kata lain
+    }
+    if (brand && name.includes(brand.toLowerCase())) s += 5;
+    if (p.image_url) s += 1;                // punya foto, bonus kecil
+    return s;
+  };
+
+  let ranked = (data || [])
+    .map(p => ({ ...p, _score: score(p) }))
+    .filter(p => p._score > 0)
+    .sort((a, b) => b._score - a._score);
+
+  // Perluas dari lokasi yang paling ngumpul
+  const locCount = {};
+  for (const p of ranked.slice(0, 30)) {
+    const prefix = (p.location || '').slice(0, 4);
+    if (prefix.length === 4) locCount[prefix] = (locCount[prefix] || 0) + 1;
+  }
+  const topLoc = Object.entries(locCount).sort((a, b) => b[1] - a[1])[0];
+
+  if (topLoc && topLoc[1] >= 3) {
+    const { data: neighbors } = await db
+      .from('products')
+      .select('id, sku, barcode, name, category, price, stock, location, image_url, description, synonyms')
+      .ilike('location', `${topLoc[0]}%`)
+      .limit(150);
+
+    const seen = new Set(ranked.map(p => p.sku));
+    for (const p of neighbors || []) {
+      if (!seen.has(p.sku)) {
+        const s = score(p);
+        if (s > 0) ranked.push({ ...p, _score: s });
+      }
+    }
+    ranked.sort((a, b) => b._score - a._score);
+  }
+
+  return json(res, 200, { products: ranked.slice(0, 50) });
+}
         // GET: membaca daftar barang
     if (req.method === 'GET') {
       if (action === 'logs') {
