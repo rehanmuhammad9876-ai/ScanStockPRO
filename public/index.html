@@ -1973,20 +1973,11 @@ document.getElementById('inputCariFoto').addEventListener('change', async (e) =>
       `🔎 AI membaca: <b>${escapeHTML(kataKunci || 'Barang')}</b><br>⏳ Mencocokkan dengan database barang...`
     );
 
-    // 2. Hitung kemiripan kata kunci dengan produk di database
-    const kata = kataKunci
-      .toLowerCase()
-      .split(/[\s,./-]+/)
-      .filter(k => k.length >= 2);
-
-    const skorProduk = (produk) => hitungSkorProdukAI(produk, kata.length ? kata : kataKunci);
-
-    const kandidatTerurut = [...daftarKandidatSumber]
-      .map((item) => ({
-        p: item,
-        skor: skorProduk(item)
-      }))
-      .sort((a, b) => b.skor - a.skor);
+        // 2. Urutan kandidat dari backend dipakai apa adanya
+    const kandidatTerurut = daftarKandidatSumber.map((item) => ({
+      p: item,
+      skor: item._score || 0
+    }));
 
     // Ambil 15 kandidat teratas agar item spesifik seperti VACUUM FLASK tidak terlewat
     const kandidat = kandidatTerurut.slice(0, 15).map((entry) => entry.p);
@@ -2022,7 +2013,13 @@ document.getElementById('inputCariFoto').addEventListener('change', async (e) =>
       .sort((a, b) => Number(b.similarity) - Number(a.similarity))
       .map(m => {
         const p = kandidat.find(x => String(x.sku).trim() === String(m.sku).trim());
-        return p ? { p, similarity: Number(m.similarity), reason: m.reason } : null;
+                if (!p) return null;
+        const adaFoto = Boolean(fotoUtama(p));
+        return {
+          p,
+          similarity: adaFoto ? Number(m.similarity) : Math.min(Number(m.similarity), 40),
+          reason: adaFoto ? m.reason : 'Cocok nama saja, barang ini belum punya foto'
+        };
       })
       .filter(Boolean);
 
