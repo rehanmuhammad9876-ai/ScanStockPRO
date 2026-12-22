@@ -56,16 +56,18 @@ export default async function handler(req, res) {
       : [];
 
     const prompts = {
-      identify: `Identify the main product in the photo for warehouse inventory search.
-The product database uses ENGLISH product names, often truncated, plus brand names.
+            identify: `Identify the main product in the photo for warehouse inventory search.
+The product database uses ENGLISH product names, often truncated, like "SILICONE PENCIL BAG" or "INDOOR SLIPPER".
+Pattern: material + distinctive feature + product type.
 Rules:
 - "name" and "keywords" MUST be in English, written the way a retail product name would be.
 - Read visible text on the packaging. Put the brand in "brand" exactly as printed, uppercase. If no brand is readable, use null. Never guess a brand.
-- Keywords: max 5 single words or short phrases, product type and function only. No color, no pattern.
-- Include likely alternative names used in product listings, e.g. for a drinking bottle also include "tumbler" and "flask" as separate keywords.
+- Keywords: max 6 single words or short phrases. MUST include, when visible: material (silicone, plush, stainless), pattern or motif (striped, donut, pizza, cartoon), main color (red, pink, beige), and product type.
+- Include likely alternative names used in product listings, e.g. pencil case also "pencil bag", drinking bottle also "tumbler" and "flask", slippers also "sandal" and "slides".
+- NEVER output generic category words as keywords: fashion, footwear, accessories, household, kitchen, stationery, toys, sports, beauty, item, product, set.
 - "category" is one of: hardware, electrical, automotive, kitchen, household, beauty, fashion, stationery, craft, toys, sports, other.
 Output valid JSON only:
-{"name":"water bottle","brand":null,"category":"kitchen","keywords":["bottle","tumbler","flask","drinking"],"ocr":["visible","text"]}`,
+{"name":"striped indoor slipper","brand":null,"category":"fashion","color":"red white","pattern":"striped","material":"plush","keywords":["striped","red","plush","slipper","sandal","indoor"],"ocr":[]}`,
 
       describe: `Buat deskripsi sangat singkat dan kategori untuk barang gudang.
 Nama produk: ${safeName}.
@@ -75,26 +77,21 @@ JSON valid: {"description":"","category":"","synonyms":[]}.`,
 Kalimat: ${safeQuery}.
 JSON valid: {"keywords":[],"category":null}.`,
 
-      verify: `Kamu adalah pencari barang gudang. Tugasmu HANYA mencocokkan FOTO dengan DAFTAR PRODUK.
-
-DAFTAR PRODUK (candidates):
-${JSON.stringify(safeCandidates)}
-ATURAN WAJIB:
-1. Fokus pada kesamaan JENIS BARANG sekaligus kecocokan istilah/ciri utama (misalnya jika foto adalah vacuum flask/termos, utamakan kandidat yang mengandung kata flask/vacuum/termos dibanding sekadar botol biasa/plastik/aluminium).
-2. SINONIM dianggap SAMA:
-   - botol = botol minum = tumbler = flask = vacuum flask = termos = bottle = water bottle
-   - vacuum = vacuum cleaner = penyedot debu
-   - pulpen = ball pen = ballpoint = pena = bolpoin
-   - pensil = pencil; spidol = marker; penggaris = ruler = mistar; penghapus = eraser
-3. Jika jenis barang di FOTO BEDA dengan kandidat, similarity = 0 (jangan masukkan ke matches).
-4. Jika jenis barang SAMA, beri similarity 75-85 untuk yang umum sejenis, dan 88-99 untuk yang paling spesifik/sesuai. Urutkan matches dari similarity tertinggi ke terendah (maksimal 5 item).
-5. Balas HANYA JSON valid, tanpa markdown dan tanpa penjelasan lain.
-
-Format balasan:
-{"jenis_barang":"botol minum","matches":[{"sku":"...","similarity":95}]}
-Jika tidak ada yang jenisnya sama, balas:
-{"jenis_barang":"...","matches":[]}`
-    };
+            verify: `You match a PHOTO of a product against CANDIDATE product photos.
+The first image is the searched photo. Each following image is labeled with its SKU.
+Rules:
+1. Compare visually: product type, shape, color, pattern or motif, material, printed design.
+2. Same product type but different color or pattern: similarity 40-60 maximum.
+3. Same type, same color family, similar pattern: 65-84.
+4. Same type, same color, same pattern or printed design: 85-99.
+5. Different product type: similarity 0, do not include.
+6. Candidates without a labeled image below can only match by name: similarity 40 maximum.
+7. Return at most 5 matches, sorted by similarity descending.
+Reply with valid JSON only:
+{"jenis_barang":"indoor slipper","matches":[{"sku":"...","similarity":95,"reason":"same red striped plush slipper"}]}
+Candidate list:
+${JSON.stringify(safeCandidates.map(c => ({ sku: c.sku, name: c.name })))}`
+    };            
 
     if (!prompts[action]) {
       return res.status(400).json({ error: 'Jenis permintaan AI tidak dikenal.' });
@@ -128,6 +125,28 @@ Jika tidak ada yang jenisnya sama, balas:
           data: image.replace(/^data:image\/[a-z]+;base64,/i, '')
         }
       });
+    }
+    if (action === 'verify') {
+      const berfoto = safeCandidates
+        .filter(c => c.image_url)
+        .slice(0, 10);
+
+      for (const c of berfoto) {
+        try {
+          const url = String(c.image_url).split(',')[0].trim();
+          const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+          if (!r.ok) continue;
+          const buf = Buffer.from(await r.arrayBuffer());
+          if (buf.length > 1_500_000) continue;
+          parts.push({ text: `Candidate SKU ${c.sku}, name ${c.name}:` });
+          parts.push({
+            inlineData: {
+              mimeType: r.headers.get('content-type')?.split(';')[0] || 'image/jpeg',
+              data: buf.toString('base64')
+            }
+          });
+        } catch (_) {}
+      }
     }
 
     let result = null;
