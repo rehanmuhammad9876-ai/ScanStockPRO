@@ -56,8 +56,16 @@ export default async function handler(req, res) {
       : [];
 
     const prompts = {
-      identify: `Sebutkan HANYA 1 jenis barang utama pada foto dan maksimal 5 kata kunci penting (tanpa warna, motif, bentuk, atau kalimat panjang).
-Keluarkan JSON valid: {"name":"jenis barang singkat","category":"kategori singkat","keywords":["kata1","kata2"]}.`,
+      identify: `Identify the main product in the photo for warehouse inventory search.
+The product database uses ENGLISH product names, often truncated, plus brand names.
+Rules:
+- "name" and "keywords" MUST be in English, written the way a retail product name would be.
+- Read visible text on the packaging. Put the brand in "brand" exactly as printed, uppercase. If no brand is readable, use null. Never guess a brand.
+- Keywords: max 5 single words or short phrases, product type and function only. No color, no pattern.
+- Include likely alternative names used in product listings, e.g. for a drinking bottle also include "tumbler" and "flask" as separate keywords.
+- "category" is one of: hardware, electrical, automotive, kitchen, household, beauty, fashion, stationery, craft, toys, sports, other.
+Output valid JSON only:
+{"name":"water bottle","brand":null,"category":"kitchen","keywords":["bottle","tumbler","flask","drinking"],"ocr":["visible","text"]}`,
 
       describe: `Buat deskripsi sangat singkat dan kategori untuk barang gudang.
 Nama produk: ${safeName}.
