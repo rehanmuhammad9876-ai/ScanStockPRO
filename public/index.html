@@ -1154,46 +1154,65 @@ $('#excel').onchange=async e=>{
  if(!file)return;
  const data=await file.arrayBuffer();
  const wb=XLSX.read(data);
- const rows=XLSX.utils.sheet_to_json(
-  wb.Sheets[wb.SheetNames[0]],{defval:''}
- );
-
- const map={
-  sku:['sku','kode','kode barang'],
-  barcode:['barcode','ean','upc'],
-  name:['nama','nama barang','name','produk'],
-  category:['kategori','category'],
-  price:['harga','price'],
-  stock:['stok','stock'],
-  location:['lokasi','rak','location'],
-  image_url:['foto','image_url','gambar']
+ const sheet=wb.Sheets[wb.SheetNames[0]];
+ const cleanNum = v => {
+   if (typeof v === 'number') return v;
+   const s = String(v || '').replace(/[^0-9.-]/g, '');
+   const n = Number(s);
+   return Number.isFinite(n) ? n : 0;
  };
-
- imported=rows.map(row=>{
-  const result={};
-  for(const [field,aliases] of Object.entries(map)){
-   const key=Object.keys(row).find(k=>
-    aliases.includes(k.toLowerCase().trim())
-   );
-   if(key)result[field]=row[key];
-  }
-   const cleanNum = v => {
-     if (typeof v === 'number') return v;
-     const s = String(v || '').replace(/[^0-9.-]/g, '');
-     const n = Number(s);
-     return Number.isFinite(n) ? n : 0;
-   };
-   result.price = cleanNum(result.price);
-   result.stock = Math.max(0, Math.floor(cleanNum(result.stock)));
-  return result;
- }).filter(x=>x.sku&&x.name);
-
+ const aliasHeader=['sku','kode','kode barang','barcode','ean','upc','nama','nama barang','name','produk','kategori','category','harga','price','stok','stock','lokasi','rak','location'];
+ const barisArray=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});
+ const barisPertama=(barisArray[0]||[]).map(x=>String(x).toLowerCase().trim());
+ const punyaHeader=barisPertama.some(x=>aliasHeader.includes(x));
+ let hasil=[];
+ if(punyaHeader){
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:''});
+  const map={
+   sku:['sku','kode','kode barang'],
+   barcode:['barcode','ean','upc'],
+   name:['nama','nama barang','name','produk'],
+   category:['kategori','category'],
+   price:['harga','price'],
+   stock:['stok','stock'],
+   location:['lokasi','rak','location'],
+   image_url:['foto','image_url','gambar']
+  };
+  hasil=rows.map(row=>{
+   const result={};
+   for(const [field,aliases] of Object.entries(map)){
+    const key=Object.keys(row).find(k=>aliases.includes(k.toLowerCase().trim()));
+    if(key)result[field]=row[key];
+   }
+   return result;
+  });
+ }else{
+  // Format tanpa header, contoh file REYHAN:
+  // A=SKU, B=Lokasi, C=Harga, D=Stok, H=Barcode, I..M=Nama
+  hasil=barisArray.map(r=>({
+   sku:String(r[0]??'').trim(),
+   location:String(r[1]??'').trim(),
+   price:r[2],
+   stock:r[3],
+   barcode:String(r[7]??'').trim(),
+   name:[r[8],r[9],r[10],r[11],r[12]]
+     .map(x=>String(x??'').trim()).filter(Boolean).join(', ')
+  }));
+ }
+ const perSku=new Map();
+ for(const item of hasil){
+  item.sku=String(item.sku??'').trim();
+  item.name=String(item.name??'').trim();
+  if(item.barcode!==undefined)item.barcode=String(item.barcode).trim();
+  item.price=cleanNum(item.price);
+  item.stock=Math.max(0,Math.floor(cleanNum(item.stock)));
+  if(item.sku&&item.name)perSku.set(item.sku,item);
+ }
+ imported=[...perSku.values()];
  $('#preview').innerHTML=`
  <p>${imported.length} baris siap diperiksa.</p>
  <pre>${escapeHTML(JSON.stringify(imported.slice(0,5),null,2))}</pre>`;
 };
-
-      
 
 $('#import').onclick = async () => {
   if (!imported.length) {
@@ -1201,7 +1220,7 @@ $('#import').onclick = async () => {
   }
 
   const total = imported.length;
-  const batchSize = 20;
+  const batchSize = 500;
   const maxRetry = 5;
   const gagalItems = [];
 
