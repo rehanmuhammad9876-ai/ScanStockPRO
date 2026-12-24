@@ -1209,6 +1209,13 @@ $('#excel').onchange=async e=>{
   if(item.sku&&item.name)perSku.set(item.sku,item);
  }
  imported=[...perSku.values()];
+  const seenBarcode=new Set();
+for(const item of imported){
+ if(item.barcode){
+  if(seenBarcode.has(item.barcode))item.barcode=null;
+  else seenBarcode.add(item.barcode);
+ }
+}
  $('#preview').innerHTML=`
  <p>${imported.length} baris siap diperiksa.</p>
  <pre>${escapeHTML(JSON.stringify(imported.slice(0,5),null,2))}</pre>`;
