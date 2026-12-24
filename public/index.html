@@ -66,6 +66,16 @@ nav{left:14px!important;right:14px!important;bottom:14px!important;border-radius
 .dark .chip{background:rgba(52,211,153,.12);color:#6ee7b7}
 .harga{color:#059669;font-weight:800}
 .dark .harga{color:#34d399}
+.dark .bg-slate-50{background:#0a1f17!important}
+.dark .bg-amber-100{background:rgba(245,158,11,.15)!important;color:#fcd34d!important}
+.dark .bg-emerald-100{background:rgba(52,211,153,.15)!important;color:#6ee7b7!important}
+.dark .bg-red-100{background:rgba(248,113,113,.15)!important;color:#fca5a5!important}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.info-box{background:#f0fdf4;border:1px solid #dcfce7;border-radius:16px;padding:12px}
+.dark .info-box{background:#0a1f17;border-color:#14532d}
+.info-label{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b}
+.dark .info-label{color:#86a89a}
+.info-value{font-size:16px;font-weight:800;margin-top:2px}
 </style>
 </head>
 
@@ -708,13 +718,13 @@ function showDetail(id, fallbackProduct = null) {
         <div id="statusUpload" class="text-sm mt-2"></div>
       </div>
 
-      <div class="mt-4 space-y-2 text-sm">
-        <p>Barcode: ${escapeHTML(p.barcode || '-')}</p>
-        <p>Harga: ${money(p.price)}</p>
-        <p>Stok: ${p.stock}</p>
-        <p>Kategori: ${escapeHTML(p.category || '-')}</p>
-        <p>Lokasi: ${escapeHTML(p.location || '-')}</p>
-      </div>
+      <div class="info-grid">
+  <div class="info-box"><div class="info-label">Harga</div><div class="info-value harga">${money(p.price)}</div></div>
+  <div class="info-box"><div class="info-label">Stok</div><div class="info-value">${p.stock}</div></div>
+  <div class="info-box"><div class="info-label">Lokasi</div><div class="info-value">${escapeHTML(p.location || '-')}</div></div>
+  <div class="info-box"><div class="info-label">Kategori</div><div class="info-value">${escapeHTML(p.category || '-')}</div></div>
+</div>
+<p class="text-xs text-slate-500 mt-3">Barcode: ${escapeHTML(p.barcode || '-')}</p>
 
       ${isAdmin ? `
         <div class="flex gap-2 mt-5">
