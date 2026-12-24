@@ -190,7 +190,7 @@ progress[value="0"]{display:none}
 
  <div class="filter-row mt-4">
   <select id="category"><option value="">Semua kategori</option></select>
-  <select id="location"><option value="">Semua rak</option></select>
+  <select id="location"><option value="">Semua Lokasi📍</option></select>
   <select id="stock">
    <option value="">Semua stok</option>
    <option value="empty">Stok habis</option>
@@ -612,7 +612,7 @@ function updateFilterDropdowns() {
   catEl.innerHTML = '<option value="">Semua kategori</option>' +
     cats.map(c => `<option value="${escapeHTML(c)}" ${c === currentCat ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('');
 
-  locEl.innerHTML = '<option value="">Semua rak</option>' +
+  locEl.innerHTML = '<option value="">Semua Lokasi📍</option>' +
     locs.map(l => `<option value="${escapeHTML(l)}" ${l === currentLoc ? 'selected' : ''}>${escapeHTML(l)}</option>`).join('');
 }
 
