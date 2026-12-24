@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<link rel="icon" href="logo.jpg">
+<link rel="apple-touch-icon" href="logo.jpg">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#064e3b">
@@ -106,6 +108,7 @@ progress::-webkit-progress-bar{background:#123528;border-radius:999px}
 progress::-webkit-progress-value{background:linear-gradient(90deg,#059669,#34d399);border-radius:999px}
 progress[value="0"]{display:none}
   input,textarea{padding:12px 16px!important;border-radius:14px!important}
+.logo-app{width:52px;height:52px;border-radius:14px;object-fit:cover;object-position:50% 20%;box-shadow:0 0 18px rgba(52,211,153,.45)}
 </style>
 </head>
 
@@ -120,45 +123,7 @@ progress[value="0"]{display:none}
       <div class="flex items-center gap-3 min-w-0">
 
         <!-- LOGO S + LENSA KAMERA -->
-        <svg viewBox="0 0 120 120"
-             class="w-16 h-16 flex-shrink-0"
-             xmlns="http://www.w3.org/2000/svg">
-
-          <defs>
-            <linearGradient id="logoS" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#a7f3d0"/>
-              <stop offset="50%" stop-color="#10b981"/>
-              <stop offset="100%" stop-color="#34d399"/>
-            </linearGradient>
-            <radialGradient id="lens">
-              <stop offset="0%" stop-color="#0f766e"/>
-              <stop offset="45%" stop-color="#164e63"/>
-              <stop offset="75%" stop-color="#020617"/>
-              <stop offset="100%" stop-color="#64748b"/>
-            </radialGradient>
-          </defs>
-
-          <path d="M91 20H42C19 20 13 49 36 57L78 71C100 79 91 101 70 101H22"
-                fill="none"
-                stroke="url(#logoS)"
-                stroke-width="18"
-                stroke-linecap="round"/>
-
-          <path d="M18 31V15H34M86 15H102V31M18 89V105H34M86 105H102V89"
-                fill="none"
-                stroke="#6ee7b7"
-                stroke-width="5"
-                stroke-linecap="round"/>
-
-          <circle cx="60" cy="59" r="25"
-                  fill="#022c22" stroke="#6ee7b7" stroke-width="4"/>
-          <circle cx="60" cy="59" r="19"
-                  fill="url(#lens)" stroke="#a7f3d0" stroke-width="2"/>
-          <circle cx="60" cy="59" r="10" fill="#020617"/>
-          <circle cx="54" cy="52" r="5" fill="#a7f3d0" opacity=".9"/>
-          <circle cx="72" cy="47" r="2.5" fill="#fff"/>
-        </svg>
-
+        <img src="logo.jpg" alt="ScanStock Pro" class="logo-app">
         <div class="min-w-0">
           <div class="text-xl sm:text-2xl font-black tracking-tight">
             SCANSTOCK <span class="text-emerald-300">Pro</span>
