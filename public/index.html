@@ -13,82 +13,40 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <style>
-*{box-sizing:border-box}
-body{font-family:Inter,system-ui,sans-serif}
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#f2f7f4;color:#0f172a}
 :root{color-scheme:light}
-.dark{background:#0f172a;color:#f1f5f9;color-scheme:dark}
-.dark .surface{background:#1e293b;border-color:#334155}
-.dark input,.dark select,.dark textarea{background:#0f172a;color:white}
-.surface{background:white;border:1px solid #e2e8f0}
-.btn{padding:11px 16px;border-radius:12px;font-weight:650}
-.primary{background:#047857;color:white}
-.bottom{padding-bottom:max(12px,env(safe-area-inset-bottom))}
-.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);z-index:99}
-.card{border-radius:16px;padding:14px}
-input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px}
 [hidden]{display:none!important}
-  
-/* === SCANSTOCK PRO NEW DESIGN === */
-
-.sc-header {
-  background:
-    radial-gradient(circle at 90% 10%, #059669 0%, transparent 35%),
-    linear-gradient(120deg, #022c22, #064e3b 65%, #065f46);
-  box-shadow: 0 5px 20px rgba(6,78,59,.2);
-}
-
-.sc-header svg {
-  filter: drop-shadow(0 0 8px rgba(52,211,153,.3));
-}
-
-#searchPage > div:first-child h1 {
-  color: #064e3b;
-  letter-spacing: -.6px;
-}
-
-#search {
-  min-height: 52px;
-  border-radius: 16px;
-  font-size: 15px;
-}
-
-#scanBtn {
-  background: linear-gradient(135deg,#064e3b,#047857);
-  color: white;
-  box-shadow: 0 4px 12px rgba(4,120,87,.18);
-}
-
-#photoBtn {
-  background: linear-gradient(135deg,#a7f3d0,#34d399);
-  color: #064e3b;
-  font-weight: 800;
-  box-shadow: 0 4px 12px rgba(16,185,129,.15);
-}
-
-#results article {
-  border-radius: 18px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 3px 12px rgba(15,23,42,.045);
-  transition: transform .15s ease;
-}
-
-#results article:active {
-  transform: scale(.985);
-}
-
-.nav {
-  color: #64748b;
-  transition: .2s;
-}
-
-.nav.active {
-  color: #047857;
-  background: #ecfdf5;
-}
-
-button {
-  -webkit-tap-highlight-color: transparent;
-}
+.surface{background:#fff;border:1px solid #e3ede7}
+.card{border-radius:20px;padding:16px}
+.btn{padding:12px 16px;border-radius:14px;font-weight:700;transition:.15s}
+.btn:active{transform:scale(.97)}
+.primary{background:linear-gradient(135deg,#065f46,#059669);color:#fff;box-shadow:0 6px 16px rgba(5,150,105,.25)}
+input,select,textarea{width:100%;border:1.5px solid #dce8e0;border-radius:14px;padding:12px 14px;background:#fff;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#059669;box-shadow:0 0 0 3px rgba(5,150,105,.15)}
+.sc-header{background:radial-gradient(circle at 90% 0%,#059669 0%,transparent 40%),linear-gradient(120deg,#022c22,#064e3b 65%,#065f46);box-shadow:0 8px 24px rgba(6,78,59,.25);border-radius:0 0 24px 24px}
+.sc-header svg{width:46px;height:46px}
+#search{min-height:54px;border-radius:16px;font-size:15px;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+#scanBtn{background:linear-gradient(135deg,#064e3b,#047857);color:#fff;box-shadow:0 6px 16px rgba(4,120,87,.25)}
+#photoBtn{background:linear-gradient(135deg,#a7f3d0,#34d399);color:#064e3b;font-weight:800}
+#results article{border-radius:20px;border:1px solid #e3ede7;box-shadow:0 4px 16px rgba(15,23,42,.05);transition:transform .15s}
+#results article:active{transform:scale(.98)}
+#results article img{border-radius:14px}
+nav{left:14px!important;right:14px!important;bottom:14px!important;border-radius:24px;border:1px solid #e3ede7!important;box-shadow:0 12px 32px rgba(15,23,42,.14)!important;padding:6px}
+.nav{color:#94a3b8;border-radius:18px;transition:.2s}
+.nav.active{color:#047857;background:#ecfdf5}
+.toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:99}
+#video{border-radius:18px}
+.dark{background:#04120d;color:#ecfdf5;color-scheme:dark}
+.dark .surface{background:#0a1f17;border-color:#14532d}
+.dark input,.dark select,.dark textarea{background:#071a12;color:#fff;border-color:#14532d}
+.dark nav{background:#0a1f17!important;border-color:#14532d!important}
+.dark .nav{color:#6ee7b7}
+.dark .nav.active{color:#022c22;background:linear-gradient(135deg,#34d399,#10b981);box-shadow:0 0 18px rgba(52,211,153,.45)}
+.dark #results article{border-color:#14532d;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+.dark .text-slate-500,.dark .text-slate-400{color:#86a89a!important}
+.dark .bg-slate-100,.dark .bg-slate-200{background:#123528!important;color:#d1fae5}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s ease}
 .reveal.show{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
@@ -1407,7 +1365,9 @@ $('#closeDetail').onclick=()=>$('#detail').hidden=true;
 
 $('#theme').onclick=()=>{
  document.body.classList.toggle('dark');
+ localStorage.setItem('tema',document.body.classList.contains('dark')?'gelap':'terang');
 };
+if(localStorage.getItem('tema')==='gelap')document.body.classList.add('dark');
 
 async function saveCache(data) {
  try {
