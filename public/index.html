@@ -89,7 +89,9 @@ input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;pad
 button {
   -webkit-tap-highlight-color: transparent;
 }
-
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s ease}
+.reveal.show{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
 </style>
 </head>
 
@@ -2132,6 +2134,25 @@ document.getElementById('inputCariFoto').addEventListener('change', async (e) =>
     e.target.value = '';
   }
 });
+</script>
+  <script>
+const revealObs=new IntersectionObserver(entries=>{
+ entries.forEach((e,i)=>{
+  if(e.isIntersecting){
+   e.target.style.transitionDelay=Math.min(i*50,250)+'ms';
+   e.target.classList.add('show');
+   revealObs.unobserve(e.target);
+  }
+ });
+},{threshold:.08});
+function pasangReveal(){
+ document.querySelectorAll('#results article,#stockResults>* ,section .surface').forEach(el=>{
+  if(!el.classList.contains('reveal')){el.classList.add('reveal');revealObs.observe(el);}
+ });
+}
+new MutationObserver(pasangReveal).observe(document.getElementById('results'),{childList:true});
+new MutationObserver(pasangReveal).observe(document.getElementById('stockResults'),{childList:true});
+pasangReveal();
 </script>
 </body>
 </html>
