@@ -419,7 +419,10 @@ if(!window.ZXingBrowser){
 }
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-
+const cleanBarcode = v => String(v || '')
+  .trim()
+  .replace(/^\][A-Za-z]\d/, '')
+  .replace(/^[^0-9A-Za-z]+/, '');
 // ============================================
 // FUNGSI KOMPRESI FOTO UNTUK AI & UPLOAD (GLOBAL)
 // ============================================
@@ -895,7 +898,7 @@ async function startScanner() {
 
     await scanner.decodeFromVideoDevice(deviceId, 'video', (result) => {
       if(result) {
-        $('#search').value = result.getText();
+        $('#search').value = cleanBarcode(result.getText());
         stopScanner();
         navigate('search');
         loadProducts(true);
@@ -941,6 +944,7 @@ $('#barcodeFile').onchange=async e=>{
       }
     }
     if(!rawValue) throw new Error('no code');
+    rawValue=cleanBarcode(rawValue);
     $('#search').value=rawValue;
     navigate('search');
     loadProducts(true);
