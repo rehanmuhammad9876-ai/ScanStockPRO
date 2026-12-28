@@ -1,11 +1,10 @@
 export const maxDuration = 60;
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-const SB = process.env.SUPABASE_URL;
-const KEY = process.env.SUPABASE_ROLE_KEY;
+const SB = (process.env.SUPABASE_URL || '').trim().replace(/\/$/, '');
+const KEY = (process.env.SUPABASE_ROLE_KEY || '').trim();
 const headers = {
   apikey: KEY,
-  Authorization: `Bearer ${KEY}`,
   'Content-Type': 'application/json'
 };
 
