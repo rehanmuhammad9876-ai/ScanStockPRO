@@ -67,8 +67,15 @@ document.getElementById('btn').onclick = async () => {
   const pin = document.getElementById('pin').value;
   document.getElementById('btn').disabled = true;
   while (true) {
-    const r = await fetch(location.pathname, { method:'POST', headers:{'x-admin-pin':pin} });
-    const j = await r.json();
+    log('Memproses...');
+let r, j;
+try {
+  r = await fetch(location.pathname, { method:'POST', headers:{'x-admin-pin':pin} });
+  j = await r.json();
+} catch (e) {
+  log('ERROR jaringan/timeout: ' + e.message);
+  break;
+}
     if (!r.ok) { log('ERROR: ' + (j.error || r.status)); break; }
     log('Diproses: ' + j.diproses + ' | Sisa: ' + j.sisa);
     j.gagal.forEach(g => log('Gagal ' + g.sku + ': ' + g.error));
@@ -83,7 +90,7 @@ document.getElementById('btn').onclick = async () => {
   }
 
   const r = await fetch(
-    `${SB}/rest/v1/products?select=id,sku,name,category,image_url&image_url=not.is.null&ai_description=is.null&limit=5`,
+    `${SB}/rest/v1/products?select=id,sku,name,category,image_url&image_url=not.is.null&ai_description=is.null&limit=1`,
     { headers }
   );
   const produk = await r.json();
