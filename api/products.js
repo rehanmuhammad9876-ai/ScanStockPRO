@@ -628,11 +628,11 @@ if (req.method === 'POST' && action === 'candidates') {
     const orFilter = tokens
     .flatMap(t => [
       `name.ilike.%${t}%`,
-      `description.ilike.%${t}%`
+      `ai_description.ilike.%${t}%`
     ])
     .join(',');
 
-    const kolom = 'id, sku, barcode, name, category, price, stock, location, image_url, description, synonyms';
+    const kolom = 'id, sku, barcode, name, category, price, stock, location, image_url, description, synonyms, ai_description';
 
   // Barang berfoto diambil duluan, jangan sampai ketendang batas limit
   const { data: berfoto, error: errFoto } = await db
@@ -668,7 +668,7 @@ if (req.method === 'POST' && action === 'candidates') {
 
     const score = (p) => {
     const name = (p.name || '').toLowerCase();
-    const desc = (p.description || '').toLowerCase();
+        const desc = `${p.ai_description || ''} ${p.description || ''}`.toLowerCase();
     const syn = (Array.isArray(p.synonyms)
       ? p.synonyms.join(' ')
       : String(p.synonyms || '')).toLowerCase();
