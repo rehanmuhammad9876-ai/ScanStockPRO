@@ -625,8 +625,11 @@ if (req.method === 'POST' && action === 'candidates') {
   }
 
   // Cari per kata, bukan frasa persis
-  const orFilter = tokens
-    .map(t => `name.ilike.%${t}%`)
+    const orFilter = tokens
+    .flatMap(t => [
+      `name.ilike.%${t}%`,
+      `description.ilike.%${t}%`
+    ])
     .join(',');
 
     const kolom = 'id, sku, barcode, name, category, price, stock, location, image_url, description, synonyms';
@@ -663,15 +666,22 @@ if (req.method === 'POST' && action === 'candidates') {
     .replace(/(ses|xes|zes|ches|shes)$/, (m) => m.slice(0, -2))
     .replace(/s$/, '');
 
-  const score = (p) => {
+    const score = (p) => {
     const name = (p.name || '').toLowerCase();
+    const desc = (p.description || '').toLowerCase();
+    const syn = (Array.isArray(p.synonyms)
+      ? p.synonyms.join(' ')
+      : String(p.synonyms || '')).toLowerCase();
     const words = name.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).map(stem);
+    const descWords = `${desc} ${syn}`.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).map(stem);
     let s = 0;
     for (const t of tokens) {
       if (words.includes(stem(t))) s += 3;
-      else if (name.includes(t)) s += 1;
+      else if (descWords.includes(stem(t))) s += 2;
+      else if (name.includes(t) || desc.includes(t) || syn.includes(t)) s += 1;
     }
     if (brand && name.includes(brand.toLowerCase())) s += 5;
+    else if (brand && desc.includes(brand.toLowerCase())) s += 3;
     if (p.image_url) s += 3;
     return s;
   };
