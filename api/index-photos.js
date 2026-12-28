@@ -90,7 +90,7 @@ try {
   }
 
   const r = await fetch(
-    `${SB}/rest/v1/products?select=id,sku,name,category,image_url&image_url=not.is.null&ai_description=is.null&limit=5`,
+    `${SB}/rest/v1/products?select=id,sku,name,category,image_url&image_url=not.is.null&ai_description=is.null&limit=3`,
     { headers }
   );
   const produk = await r.json();
